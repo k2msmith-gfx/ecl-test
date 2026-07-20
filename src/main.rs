@@ -131,9 +131,21 @@ fn main() {
           (invoke-debugger condition)))))
 "#);
 
-    // Don't load contribs — sly-quicklisp/sly-asdf/sly-stepper/sly-macrostep
-    // need Quicklisp/ASDF which aren't present in embedded ECL.  The core REPL
-    // works fine without them; SBCL sessions in Emacs still get all contribs.
+    // Auto-continue past any COMPILE-FILE failures (contribs that need
+    // Quicklisp/ASDF which aren't present in embedded ECL).
+    eval(r#"
+(setf *debugger-hook*
+  (lambda (condition hook)
+    (declare (ignore hook))
+    (if (and (typep condition 'simple-error)
+             (search "COMPILE-FILE returned NIL"
+                     (format nil "~A" condition)))
+        (let ((continue (find-restart 'continue condition)))
+          (when continue (invoke-restart continue)))
+        (let ((*debugger-hook* nil))
+          (invoke-debugger condition)))))
+"#);
+
     eval(r#"(slynk-loader:init :load-contribs nil)"#);
 
     eval(r#"(setf *debugger-hook* nil)"#);
