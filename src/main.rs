@@ -131,9 +131,11 @@ fn main() {
           (invoke-debugger condition)))))
 "#);
 
-    eval(r#"(slynk-loader:init :load-contribs t)"#);
+    // Don't load contribs — sly-quicklisp/sly-asdf/sly-stepper/sly-macrostep
+    // need Quicklisp/ASDF which aren't present in embedded ECL.  The core REPL
+    // works fine without them; SBCL sessions in Emacs still get all contribs.
+    eval(r#"(slynk-loader:init :load-contribs nil)"#);
 
-    // Clear the hook so normal errors aren't swallowed after startup.
     eval(r#"(setf *debugger-hook* nil)"#);
 
     eval(r#"(slynk:create-server :port 4005 :dont-close t)"#);
