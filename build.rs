@@ -20,6 +20,8 @@ fn main() {
         .allowlist_function("cl_print")
         .allowlist_function("cl_funcall")
         .allowlist_function("cl_symbol_function")
+        .allowlist_function("ecl_make_single_float")
+        .allowlist_function("ecl_to_float")
         .allowlist_type("cl_object")
         .allowlist_type("cl_env_ptr")
         .layout_tests(false)

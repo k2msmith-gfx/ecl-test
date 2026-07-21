@@ -63,12 +63,12 @@ fn main() {
 
     println!("\n--- benchmarks: parse+eval ---");
 
-    eval("(defun factorial (n) (if (<= n 1) 1 (* n (factorial (- n 1)))))");
+    eval("(defun factorial (n) (declare (type fixnum n) (optimize (speed 3) (safety 0) (debug 0))) (if (<= n 1) 1 (* n (factorial (- n 1)))))");
 
     bench("(+ 1 2)         parse+eval", 10_000, || { eval("(+ 1 2)"); });
     bench("(factorial 20)  parse+eval", 10_000, || { eval("(factorial 20)"); });
 
-    eval("(defun sum-to (n) (let ((acc 0)) (dotimes (i n acc) (setq acc (+ acc i)))))");
+    eval("(defun sum-to (n) (declare (type fixnum n) (optimize (speed 3) (safety 0) (debug 0))) (let ((acc 0)) (dotimes (i n acc) (setq acc (+ acc i)))))");
     bench("(sum-to 1000)   parse+eval", 1_000,  || { eval("(sum-to 1000)"); });
 
     println!("\n--- benchmarks: eval-only (pre-parsed form) ---");
@@ -88,41 +88,41 @@ fn main() {
     println!("\n--- benchmarks: cl_funcall on compiled function ---");
 
     // Realistic texture function: sine-based UV pattern.
-    eval("(defun tex (u v) (* 0.5d0 (+ 1.0d0 (sin (+ (* u 6.28318530718d0) (* v 3.14159265359d0))))))");
+    eval("(defun tex (u v) (declare (type single-float u v) (optimize (speed 3) (safety 0) (debug 0))) (the single-float (* 0.5 (+ 1.0 (sin (+ (* u 6.28318530718) (* v 3.14159265359)))))))");
     eval("(compile 'tex)");
 
     // Get the compiled function object directly from the symbol.
     let tex_sym = read_form("tex");
     let tex_fn  = unsafe { cl_symbol_function(tex_sym) };
 
-    // Pre-box float arguments so argument prep is outside the timed loop.
-    let u = eval("0.5d0");
-    let v = eval("0.3d0");
+    // Pre-box single-float arguments so argument prep is outside the timed loop.
+    let u = unsafe { ecl_make_single_float(0.5_f32) };
+    let v = unsafe { ecl_make_single_float(0.3_f32) };
 
     // Three paths: worst → best.
-    bench("tex(u,v)  parse+eval ", 10_000,  || { eval("(tex 0.5d0 0.3d0)"); });
-    let tex_form = read_form("(tex 0.5d0 0.3d0)");
+    bench("tex(u,v)  parse+eval ", 10_000,  || { eval("(tex 0.5 0.3)"); });
+    let tex_form = read_form("(tex 0.5 0.3)");
     bench("tex(u,v)  eval-only  ", 10_000,  || { unsafe { cl_eval(tex_form); } });
     // narg counts the function itself: (funcall tex u v) = 3 total
     bench("tex(u,v)  cl_funcall ", 100_000, || { unsafe { cl_funcall(3, tex_fn, u, v); } });
 
     println!("\n--- benchmarks: dot_cos(a, b) ---");
 
-    eval("(defun dot-cos (ax ay az bx by bz) (cos (+ (* ax bx) (* ay by) (* az bz))))");
+    eval("(defun dot-cos (ax ay az bx by bz) (declare (type single-float ax ay az bx by bz) (optimize (speed 3) (safety 0) (debug 0))) (the single-float (cos (+ (* ax bx) (* ay by) (* az bz)))))");
     eval("(compile 'dot-cos)");
 
     let dc_sym = read_form("dot-cos");
     let dc_fn  = unsafe { cl_symbol_function(dc_sym) };
 
-    let ax = eval("0.6d0");
-    let ay = eval("0.8d0");
-    let az = eval("0.0d0");
-    let bx = eval("0.8d0");
-    let by = eval("0.6d0");
-    let bz = eval("0.0d0");
+    let ax = unsafe { ecl_make_single_float(0.6_f32) };
+    let ay = unsafe { ecl_make_single_float(0.8_f32) };
+    let az = unsafe { ecl_make_single_float(0.0_f32) };
+    let bx = unsafe { ecl_make_single_float(0.8_f32) };
+    let by = unsafe { ecl_make_single_float(0.6_f32) };
+    let bz = unsafe { ecl_make_single_float(0.0_f32) };
 
-    bench("dot-cos  parse+eval  ", 10_000,  || { eval("(dot-cos 0.6d0 0.8d0 0.0d0 0.8d0 0.6d0 0.0d0)"); });
-    let dc_form = read_form("(dot-cos 0.6d0 0.8d0 0.0d0 0.8d0 0.6d0 0.0d0)");
+    bench("dot-cos  parse+eval  ", 10_000,  || { eval("(dot-cos 0.6 0.8 0.0 0.8 0.6 0.0)"); });
+    let dc_form = read_form("(dot-cos 0.6 0.8 0.0 0.8 0.6 0.0)");
     bench("dot-cos  eval-only   ", 10_000,  || { unsafe { cl_eval(dc_form); } });
     bench("dot-cos  cl_funcall  ", 100_000, || { unsafe { cl_funcall(7, dc_fn, ax, ay, az, bx, by, bz); } });
 
