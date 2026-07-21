@@ -106,6 +106,26 @@ fn main() {
     // narg counts the function itself: (funcall tex u v) = 3 total
     bench("tex(u,v)  cl_funcall ", 100_000, || { unsafe { cl_funcall(3, tex_fn, u, v); } });
 
+    println!("\n--- benchmarks: dot_cos(a, b) ---");
+
+    eval("(defun dot-cos (ax ay az bx by bz) (cos (+ (* ax bx) (* ay by) (* az bz))))");
+    eval("(compile 'dot-cos)");
+
+    let dc_sym = read_form("dot-cos");
+    let dc_fn  = unsafe { cl_symbol_function(dc_sym) };
+
+    let ax = eval("0.6d0");
+    let ay = eval("0.8d0");
+    let az = eval("0.0d0");
+    let bx = eval("0.8d0");
+    let by = eval("0.6d0");
+    let bz = eval("0.0d0");
+
+    bench("dot-cos  parse+eval  ", 10_000,  || { eval("(dot-cos 0.6d0 0.8d0 0.0d0 0.8d0 0.6d0 0.0d0)"); });
+    let dc_form = read_form("(dot-cos 0.6d0 0.8d0 0.0d0 0.8d0 0.6d0 0.0d0)");
+    bench("dot-cos  eval-only   ", 10_000,  || { unsafe { cl_eval(dc_form); } });
+    bench("dot-cos  cl_funcall  ", 100_000, || { unsafe { cl_funcall(7, dc_fn, ax, ay, az, bx, by, bz); } });
+
     println!("\n--- starting Slynk server on port 4005 ---");
 
     // slynk-loader.lisp auto-detects the Lisp implementation and loads
