@@ -134,6 +134,12 @@ fn main() {
         env!("HOME"),
         "/.config/emacs/.local/straight/repos/sly/slynk/slynk-loader.lisp"
     );
+    if !std::path::Path::new(slynk_loader).exists() {
+        println!("Slynk loader not found at {slynk_loader}");
+        println!("Install SLY in Doom Emacs (`doom sync`) to enable the REPL server.");
+        unsafe { cl_shutdown() };
+        return;
+    }
     eval(&format!(r#"(load "{slynk_loader}")"#));
 
     // Silently skip contribs that fail to compile (e.g. sly-quicklisp needs
